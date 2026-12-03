@@ -9,7 +9,8 @@ namespace HausSensoren.Gateway
     {
         private readonly SerialPort _port = new("COM6", 9600)
         {
-            ReadTimeout = 3000
+            ReadTimeout = 3000,
+            Encoding = Encoding.UTF8,
         };
 
         public void Start()
@@ -26,7 +27,6 @@ namespace HausSensoren.Gateway
             catch (TimeoutException)
             {
                 return null;
-                throw;
             }
         }
 
