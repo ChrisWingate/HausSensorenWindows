@@ -1,8 +1,30 @@
 ﻿using HausSensoren.Core;
 using HausSensoren.Gateway;
+using HausSensoren.Storage;
 using System.Text.Json;
 
 using var receiver = new Rs485Receiver();
+
+var datenOrdner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HausSensoren");
+Directory.CreateDirectory(datenOrdner);
+
+var datenbankPfad = Path.Combine(datenOrdner, "haussensoren.db");
+
+var repository = new MesswertRepository(datenbankPfad);
+repository.Initialisieren();
+var letzteMessungen = repository.LetzteMessungen("zimmer01", 5);
+
+foreach (var eintrag in letzteMessungen)
+{
+	Console.WriteLine(
+		$"{eintrag.Id}: " +
+		$"{eintrag.ZeitUtc.ToLocalTime():dd.MM.yyyy HH:mm:ss} | " +
+		$"{eintrag.Messung.Temperatur:F2} °C | " +
+		$"{eintrag.Messung.Co2} ppm"
+		);
+}
+
+Console.WriteLine($"Datenbank: {datenbankPfad}");
 
 receiver.Start();
 
@@ -18,6 +40,8 @@ while(true)
 	{
 		var messung = JsonSerializer.Deserialize<SensorMessung>(message);
 		if (messung == null) continue;
+
+		repository.Speichern(messung);
 
 		Console.WriteLine(
 			$"{messung.Node} | " +

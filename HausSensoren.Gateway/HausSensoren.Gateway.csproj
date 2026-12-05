@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\HausSensoren.Core\HausSensoren.Core.csproj" />
+    <ProjectReference Include="..\HausSensoren.Storage\HausSensoren.Storage.csproj" />
   </ItemGroup>
 
 </Project>
