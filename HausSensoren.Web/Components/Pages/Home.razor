@@ -1,6 +1,7 @@
 ﻿@page "/"
 @using HausSensoren.Core
 @using HausSensoren.Storage
+@using ApexCharts
 @inject MesswertRepository Repository
 
 <PageTitle>HausSensoren</PageTitle>
@@ -45,6 +46,20 @@ else
 			</div>
 		</div>
 	</div>
+	<h3 class="mt-4">Temperaturverlauf</h3>
+
+	@if (_verlauf.Count > 0)
+	{
+		<div style="max-width: 900px;">
+			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300">
+				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line" XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => (decimal)p.Temperatur" />
+			</ApexChart>
+		</div>
+	}
+	else
+	{
+		<p>Keine Messwerte im gewählten Zeitraum.</p>
+	}
 }
 
 @code {
