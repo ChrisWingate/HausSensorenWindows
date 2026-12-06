@@ -124,5 +124,38 @@ namespace HausSensoren.Storage
             }
             return ergebnis;
         }
+
+        public List<DiagrammPunkt> DiagrammDaten(string node, DateTimeOffset von, DateTimeOffset bis)
+        {
+            var ergebnis = new List<DiagrammPunkt>();
+            using var connection = new SqliteConnection(_connectionString);
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT
+                    MIN(ZeitUtc),
+                    AVG(TempC),
+                    AVG(RhPct),
+                    AVG(Co2Ppm)
+                FROM Messungen
+                WHERE Node = $node
+                    AND ZeitUtc >= $von
+                    AND ZeitUtc < $bis
+                GROUP BY CAST (strftime('%s', ZeitUtc) as integer) / 300
+                ORDER BY MIN(ZeitUtc);
+                """;
+            command.Parameters.AddWithValue("$node", node);
+            command.Parameters.AddWithValue("$von", von.UtcDateTime.ToString("O"));
+            command.Parameters.AddWithValue("$bis", bis.UtcDateTime.ToString("O"));
+
+            using var reader = command.ExecuteReader();
+
+            while (reader.Read())
+            {
+                ergebnis.Add(new DiagrammPunkt(DateTimeOffset.Parse(reader.GetString(0)),reader.GetDouble(1), reader.GetDouble(2), reader.GetDouble(3)));
+            }
+            return ergebnis;
+        }
     }
 }

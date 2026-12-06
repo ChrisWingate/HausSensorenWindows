@@ -18,6 +18,7 @@ else
 		Letzte Messung:
 		@(_letzte.ZeitUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss"))
 	</p>
+	<p>Diagrammpunkte: @_verlauf.Count</p>
 	<div class="row g-3">
 		<div class="col-md-4">
 			<div class="card">
@@ -48,9 +49,13 @@ else
 
 @code {
 	private GespeicherteMessung? _letzte;
+	private List<DiagrammPunkt> _verlauf = [];
 
 	protected override void OnInitialized()
 	{
 		_letzte = Repository.LetzteMessungen("zimmer01", 1).FirstOrDefault();
+
+		var bis = DateTimeOffset.UtcNow;
+		_verlauf = Repository.DiagrammDaten("zimmer01", bis.AddHours(-24), bis);
 	}
 }
