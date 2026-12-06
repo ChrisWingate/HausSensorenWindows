@@ -2,6 +2,7 @@
 @using HausSensoren.Core
 @using HausSensoren.Storage
 @using ApexCharts
+@implements IAsyncDisposable
 @inject MesswertRepository Repository
 
 <PageTitle>HausSensoren</PageTitle>
@@ -46,13 +47,22 @@ else
 			</div>
 		</div>
 	</div>
+	<div class="mb-3">
+		<label class="form-label">Zeitraum</label>
+		<select class="form-select w-auto" @bind="_stunden" @bind:after="ZeitraumAendern">
+			<option value="24">24 Stunden</option>
+			<option value="168">7 Tage</option>
+			<option value="720">30 Tage</option>
+		</select>
+	</div>
 	<h3 class="mt-4">Temperaturverlauf</h3>
 
 	@if (_verlauf.Count > 0)
 	{
 		<div style="max-width: 900px;">
-			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300">
-				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line" XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => (decimal)p.Temperatur" />
+			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_temperaturChart">
+				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line"
+					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Temperatur,3)" />
 			</ApexChart>
 		</div>
 	}
@@ -60,11 +70,83 @@ else
 	{
 		<p>Keine Messwerte im gewählten Zeitraum.</p>
 	}
+
+	<h3 class="mt-4">CO2-Verlauf</h3>
+
+	@if (_verlauf.Count > 0)
+	{
+		<div style="max-width: 900px;">
+			<ApexChart TItem="DiagrammPunkt" Title="CO2 der letzten 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_co2Chart">
+				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Co2 ppm" SeriesType="SeriesType.Line"
+					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Co2,0)" />
+			</ApexChart>
+		</div>
+	}
 }
 
 @code {
 	private GespeicherteMessung? _letzte;
 	private List<DiagrammPunkt> _verlauf = [];
+	private int _stunden = 24;
+	private readonly CancellationTokenSource _abbruch = new();
+	private Task? _aktualisierungsTask;
+
+	private ApexChart<DiagrammPunkt>? _temperaturChart;
+	private ApexChart<DiagrammPunkt>? _co2Chart;
+
+	protected override Task OnAfterRenderAsync(bool firstRender)
+	{
+		if (firstRender)
+			_aktualisierungsTask = AutomatischAktualisieren();
+
+		return Task.CompletedTask;
+	}
+
+	private async Task AutomatischAktualisieren()
+	{
+		using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+
+		try
+		{
+			while (await timer.WaitForNextTickAsync(_abbruch.Token))
+			{
+				await InvokeAsync(async () =>
+				{
+					_letzte = Repository.LetzteMessungen("zimmer01", 1).FirstOrDefault();
+					await ZeitraumAendern();
+
+					StateHasChanged();
+				});
+			}
+		}
+		catch (OperationCanceledException)
+		{
+
+		}
+	}
+
+	public async ValueTask DisposeAsync()
+	{
+		await _abbruch.CancelAsync();
+
+		if (_aktualisierungsTask is not null)
+			await _aktualisierungsTask;
+
+		_abbruch.Dispose();
+	}
+
+	private async Task ZeitraumAendern()
+	{
+		var bis = DateTimeOffset.UtcNow;
+
+		_verlauf = Repository.DiagrammDaten("zimmer01", bis.AddHours(-_stunden), bis);
+
+		if (_temperaturChart is not null)
+			await _temperaturChart.UpdateSeriesAsync(false);
+
+		if (_co2Chart is not null)
+			await _co2Chart.UpdateSeriesAsync(false);
+	}
 
 	protected override void OnInitialized()
 	{

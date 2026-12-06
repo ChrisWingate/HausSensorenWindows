@@ -57,8 +57,8 @@ while(true)
 		Console.WriteLine($"Ungültiges JSON: {message}");
 	}
 
-    if(message != null )
-    {
-        Console.WriteLine(message);
-    }
+    //if(message != null )
+    //{
+    //    Console.WriteLine(message);
+    //}
 }
