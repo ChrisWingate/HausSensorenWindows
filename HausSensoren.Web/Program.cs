@@ -1,10 +1,11 @@
 using HausSensoren.Web.Components;
+using HausSensoren.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddSingleton(new MesswertRepository(DatenbankSpeicherort.Ermitteln()));
 // Add services to the container.
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var app = builder.Build();
 

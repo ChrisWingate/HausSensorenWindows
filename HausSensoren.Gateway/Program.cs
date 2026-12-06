@@ -5,10 +5,8 @@ using System.Text.Json;
 
 using var receiver = new Rs485Receiver();
 
-var datenOrdner = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HausSensoren");
-Directory.CreateDirectory(datenOrdner);
-
-var datenbankPfad = Path.Combine(datenOrdner, "haussensoren.db");
+var datenbankPfad = DatenbankSpeicherort.Ermitteln();
+Directory.CreateDirectory(Path.GetDirectoryName(datenbankPfad)!);
 
 var repository = new MesswertRepository(datenbankPfad);
 repository.Initialisieren();

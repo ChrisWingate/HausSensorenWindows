@@ -1,7 +1,56 @@
 ﻿@page "/"
+@using HausSensoren.Core
+@using HausSensoren.Storage
+@inject MesswertRepository Repository
 
-<PageTitle>Home</PageTitle>
+<PageTitle>HausSensoren</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>HausSensoren</h1>
+<h3>Zimmer01</h3>
 
-Welcome to your new app.
+@if (_letzte is null)
+{
+	<p>Keine Messwerte vorhanden.</p>
+}
+else
+{
+	<p>
+		Letzte Messung:
+		@(_letzte.ZeitUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss"))
+	</p>
+	<div class="row g-3">
+		<div class="col-md-4">
+			<div class="card">
+				<div class="card-body">
+					<h5>Temperatur</h5>
+					<h2>@(_letzte.Messung.Temperatur.ToString("F2")) C</h2>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="card">
+				<div class="card-body">
+					<h5>Luftfeuchtigkeit</h5>
+					<h2>@(_letzte.Messung.Luftfeuchtigkeit.ToString("F1")) %</h2>
+				</div>
+			</div>
+		</div>
+		<div class="col-md-4">
+			<div class="card">
+				<div class="card-body">
+					<h5>CO2</h5>
+					<h2>@_letzte.Messung.Co2 ppm</h2>
+				</div>
+			</div>
+		</div>
+	</div>
+}
+
+@code {
+	private GespeicherteMessung? _letzte;
+
+	protected override void OnInitialized()
+	{
+		_letzte = Repository.LetzteMessungen("zimmer01", 1).FirstOrDefault();
+	}
+}
