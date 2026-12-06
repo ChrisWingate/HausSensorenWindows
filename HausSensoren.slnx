@@ -2,4 +2,5 @@
   <Project Path="HausSensoren.Core/HausSensoren.Core.csproj" Id="873c4dff-c3fe-4e30-9f75-c5e69f882dee" />
   <Project Path="HausSensoren.Gateway/HausSensoren.Gateway.csproj" />
   <Project Path="HausSensoren.Storage/HausSensoren.Storage.csproj" Id="186eaec3-1b0b-432f-bd51-9703948f68a3" />
+  <Project Path="HausSensoren.Web/HausSensoren.Web.csproj" Id="4113f963-753d-45f0-9523-b68ee84336cd" />
 </Solution>
