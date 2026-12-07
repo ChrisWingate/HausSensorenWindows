@@ -1,0 +1,14 @@
+{
+  "Polling": [
+    {
+      "Node": "zimmer01",
+      "Type": "MIC",
+      "IntervalSeconds": 2
+    },
+    {
+      "Node": "zimmer01",
+      "Type": "KLIMA",
+      "IntervalSeconds": 30
+    }
+  ]
+}

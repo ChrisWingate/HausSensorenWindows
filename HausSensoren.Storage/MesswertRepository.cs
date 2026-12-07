@@ -41,9 +41,35 @@ public class MesswertRepository
                 MicFreqHz REAL NOT NULL
             );
 
-            CREATE INDEX IF NOT EXISTS IC_Messungen_Node_Zeit
+            CREATE INDEX IF NOT EXISTS IX_Messungen_Node_Zeit
             ON Messungen (Node, ZeitUtc);
+
+            CREATE TABLE IF NOT EXISTS KlimaMessungen (
+                Id INTEGER PRIMARY KEY,
+                ZeitUtc TEXT NOT NULL,
+                Node TEXT NOT NULL,
+                TempC REAL NOT NULL,
+                RhPct REAL NOT NULL,
+                Co2Ppm INTEGER NOT NULL,
+                scdTempC REAL NOT NULL,
+                ScdRhPct REAL NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS IX_KlimaMessungen_Node_Zeit
+            ON KlimaMessungen (Node, ZeitUtc);
+
+            CREATE TABLE IF NOT EXISTS MikrofonMessungen (
+                Id INTEGER PRIMARY KEY,
+                ZeitUtc TEXT NOT NULL,
+                Node TEXT NOT NULL,
+                MicLevel INTEGER NOT NULL,
+                MicFreqHz REAL NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS IX_MikrofonMessungen_Node_Zeit
+            ON MikrofonMessungen (Node, ZeitUtc);
             """;
+
 
         command.ExecuteNonQuery();
     }
@@ -80,6 +106,59 @@ public class MesswertRepository
         command.ExecuteNonQuery();
     }
 
+    public void Speichern(KlimaMessung messung)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            INSERT INTO KlimaMessungen (
+                ZeitUtc, Node, TempC, RhPct, Co2Ppm,
+                ScdTempC, ScdRhPct
+            )
+            VALUES (
+                $zeit, $node, $temp, $rh, $co2,
+                $scdTemp, $scdRh
+            );
+            """;
+        command.Parameters.AddWithValue(
+            "$zeit", DateTime.UtcNow.ToString("O"));
+
+        command.Parameters.AddWithValue("$node", messung.Node);
+        command.Parameters.AddWithValue("$temp", messung.Temperatur);
+        command.Parameters.AddWithValue("$rh", messung.Luftfeuchtigkeit);
+        command.Parameters.AddWithValue("$co2", messung.Co2);
+        command.Parameters.AddWithValue("$scdTemp", messung.ScdTemperatur);
+        command.Parameters.AddWithValue("$scdRh", messung.ScdLuftfeuchtigkeit);
+
+        command.ExecuteNonQuery();
+    }
+    public void Speichern(MikrofonMessung messung)
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+
+        command.CommandText = """
+            INSERT INTO MikrofonMessungen (
+                ZeitUtc, Node, MicLevel, MicFreqHz
+            )
+            VALUES (
+                $zeit, $node, $micLevel, $micFreq
+            );
+            """;
+        command.Parameters.AddWithValue(
+            "$zeit", DateTime.UtcNow.ToString("O"));
+
+        command.Parameters.AddWithValue("$node", messung.Node);
+        command.Parameters.AddWithValue("$micLevel", messung.MikrofonPegel);
+        command.Parameters.AddWithValue("$micFreq", messung.MikrofonFrequenz);
+
+        command.ExecuteNonQuery();
+    }
     public List<GespeicherteMessung> LetzteMessungen(string node, int anzahl)
     {
         var ergebnis = new List<GespeicherteMessung>();
