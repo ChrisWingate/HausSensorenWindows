@@ -9,7 +9,7 @@ public class Rs485Receiver : IDisposable
 {
     private readonly SerialPort _port = new("COM6", 9600)
     {
-        ReadTimeout = 3000,
+        ReadTimeout = 1000,
         Encoding = Encoding.UTF8,
     };
 
@@ -28,6 +28,11 @@ public class Rs485Receiver : IDisposable
         {
             return null;
         }
+    }
+
+    public void Send(string message)
+    {
+        _port.WriteLine(message);
     }
 
     public void Dispose()

@@ -28,11 +28,14 @@ receiver.Start();
 
 Console.WriteLine("RS485-Empfang gestartet...");
 
-while(true)
-{
-    var message = receiver.Read();
+using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
 
-    if (message == null) continue;
+while(await timer.WaitForNextTickAsync())
+{
+	receiver.Send("GET zimmer01");
+	var message = receiver.Read();
+	if (message == null)
+		continue;
 
 	try
 	{
