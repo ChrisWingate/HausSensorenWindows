@@ -10,7 +10,7 @@ Directory.CreateDirectory(Path.GetDirectoryName(datenbankPfad)!);
 
 var repository = new MesswertRepository(datenbankPfad);
 repository.Initialisieren();
-var letzteMessungen = repository.LetzteMessungen("zimmer01", 5);
+var letzteMessungen = repository.LetzteKlimaMessungen("zimmer01", 5);
 
 foreach (var eintrag in letzteMessungen)
 {
@@ -47,7 +47,7 @@ while(await timer.WaitForNextTickAsync())
 {
 	foreach (var eintrag in scheduler.HoleFaelligeAbfrage())
 	{
-		Console.WriteLine($"Fällig: {eintrag.Node} / {eintrag.Type}");
+		//Console.WriteLine($"Fällig: {eintrag.Node} / {eintrag.Type}");
         receiver.Send($"GET {eintrag.Node} {eintrag.Type}");
         var message = receiver.Read();
 
@@ -90,23 +90,11 @@ while(await timer.WaitForNextTickAsync())
                         continue;
                 }
             }
-
-
-            var messung = JsonSerializer.Deserialize<SensorMessung>(message);
-            if (messung == null) continue;
-
-            repository.Speichern(messung);
-
-            Console.WriteLine(
-                $"{messung.Node} | " +
-                $"SHT40: {messung.Temperatur:F2} °C, " +
-                $"{messung.Luftfeuchtigkeit:F1} % | " +
-                $"SCD41: {messung.Co2} ppm, " +
-                $"{messung.ScdTemperatur:F2} °C, " +
-                $"{messung.ScdLuftfeuchtigkeit:F1} % | " +
-                $"Mikrofon: {messung.MikrofonPegel}, " +
-                $"{messung.MikrofonFrequenz} Hz"
-                );
+            else
+            {
+                Console.WriteLine("Nachricht ohne Typ ignoriert.");
+                continue;
+            }
         }
         catch (JsonException)
         {

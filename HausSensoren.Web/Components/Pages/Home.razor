@@ -60,7 +60,7 @@ else
 	@if (_verlauf.Count > 0)
 	{
 		<div style="max-width: 900px;">
-			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_temperaturChart">
+			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_temperaturChart" Options="_temperaturOptionen">
 				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line"
 					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Temperatur,3)" />
 			</ApexChart>
@@ -85,7 +85,7 @@ else
 }
 
 @code {
-	private GespeicherteMessung? _letzte;
+	private GespeicherteKnotenMessung<KlimaMessung>? _letzte;
 	private List<DiagrammPunkt> _verlauf = [];
 	private int _stunden = 24;
 	private readonly CancellationTokenSource _abbruch = new();
@@ -112,7 +112,7 @@ else
 			{
 				await InvokeAsync(async () =>
 				{
-					_letzte = Repository.LetzteMessungen("zimmer01", 1).FirstOrDefault();
+					_letzte = Repository.LetzteKlimaMessungen("zimmer01", 1).FirstOrDefault();
 					await ZeitraumAendern();
 
 					StateHasChanged();
@@ -150,9 +150,20 @@ else
 
 	protected override void OnInitialized()
 	{
-		_letzte = Repository.LetzteMessungen("zimmer01", 1).FirstOrDefault();
+		_letzte = Repository.LetzteKlimaMessungen("zimmer01", 1).FirstOrDefault();
 
 		var bis = DateTimeOffset.UtcNow;
 		_verlauf = Repository.DiagrammDaten("zimmer01", bis.AddHours(-24), bis);
 	}
+
+	private ApexChartOptions<DiagrammPunkt> _temperaturOptionen = new()
+		{
+			Tooltip = new Tooltip
+			{
+				X = new TooltipX
+				{
+					Format = "dd.MM.yyyy HH:mm"
+				}
+			}
+		};
 }
