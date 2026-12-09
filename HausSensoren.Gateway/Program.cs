@@ -39,8 +39,6 @@ var scheduler = new PollingScheduler(konfiguration);
 
 receiver.Start();
 
-Console.WriteLine("RS485-Empfang gestartet...");
-
 using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
 
 while(await timer.WaitForNextTickAsync())
@@ -83,6 +81,17 @@ while(await timer.WaitForNextTickAsync())
                         {
                             repository.Speichern(mikrofon);
                             Console.WriteLine($"{mikrofon.Node}: Mikrofon gespeichert");
+                        }
+                        continue;
+
+                    case "info":
+                        if (dokument.RootElement.TryGetProperty("status", out var status) && status.GetString() == "ok")
+                        {
+                            Console.WriteLine($"{eintrag.Node}: Erreichbar");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"{eintrag.Node}: Ungültiger Info-Status");
                         }
                         continue;
                     default:

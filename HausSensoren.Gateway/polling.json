@@ -9,6 +9,11 @@
       "Node": "zimmer01",
       "Type": "KLIMA",
       "IntervalSeconds": 30
+    },
+    {
+      "Node": "zimmer02",
+      "Type": "INFO",
+      "IntervalSeconds": 60
     }
   ]
 }
