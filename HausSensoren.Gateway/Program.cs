@@ -110,7 +110,7 @@ while(await timer.WaitForNextTickAsync())
             Console.WriteLine($"Ungültiges JSON: {message}");
         }
 	}
-    //if(message != null )
+    //if (message != null)
     //{
     //    Console.WriteLine(message);
     //}

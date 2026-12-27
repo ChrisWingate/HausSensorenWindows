@@ -76,7 +76,7 @@ else
 	@if (_verlauf.Count > 0)
 	{
 		<div style="max-width: 900px;">
-			<ApexChart TItem="DiagrammPunkt" Title="CO2 der letzten 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_co2Chart">
+			<ApexChart TItem="DiagrammPunkt" Title="CO2 der letzten 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_co2Chart" Options="_co2Optionen">
 				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Co2 ppm" SeriesType="SeriesType.Line"
 					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Co2,0)" />
 			</ApexChart>
@@ -157,6 +157,17 @@ else
 	}
 
 	private ApexChartOptions<DiagrammPunkt> _temperaturOptionen = new()
+		{
+			Tooltip = new Tooltip
+			{
+				X = new TooltipX
+				{
+					Format = "dd.MM.yyyy HH:mm"
+				}
+			}
+		};
+
+	private ApexChartOptions<DiagrammPunkt> _co2Optionen = new()
 		{
 			Tooltip = new Tooltip
 			{
