@@ -6,7 +6,7 @@ namespace HausSensoren.Core;
 
 public record DiagrammPunkt(
     DateTimeOffset ZeitUtc,
-    double Temperatur,
-    double Luftfeuchtigkeit,
-    double Co2
+    double? Temperatur,
+    double? Luftfeuchtigkeit,
+    double? Co2
 );

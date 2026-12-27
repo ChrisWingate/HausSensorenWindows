@@ -62,7 +62,7 @@ else
 		<div style="max-width: 900px;">
 			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_temperaturChart" Options="_temperaturOptionen">
 				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line"
-					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Temperatur,3)" />
+					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Temperatur.HasValue ? Math.Round((decimal)p.Temperatur.Value, 3) : (decimal?)null" />
 			</ApexChart>
 		</div>
 	}
@@ -78,7 +78,7 @@ else
 		<div style="max-width: 900px;">
 			<ApexChart TItem="DiagrammPunkt" Title="CO2 der letzten 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_co2Chart" Options="_co2Optionen">
 				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Co2 ppm" SeriesType="SeriesType.Line"
-					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => Math.Round((decimal)p.Co2,0)" />
+					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Co2.HasValue ? Math.Round((decimal)p.Co2.Value, 0) : (decimal?)null" />
 			</ApexChart>
 		</div>
 	}

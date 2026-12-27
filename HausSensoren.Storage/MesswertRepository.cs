@@ -155,6 +155,74 @@ public class MesswertRepository
     }
 
 
+    public List<string> MesswertKnoten()
+    {
+        var ergebnis = new List<string>();
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Node FROM KlimaMessungen
+            UNION
+            SELECT Node FROM MikrofonMessungen
+            ORDER BY Node;
+            """;
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            ergebnis.Add(reader.GetString(0));
+
+        return ergebnis;
+    }
+
+    public List<TabellarischeMessung> TabellarischeMesswerte(string? node, string? typ, DateTimeOffset? seitUtc, int anzahl)
+    {
+        var ergebnis = new List<TabellarischeMessung>();
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT Id, ZeitUtc, Node, 'Klima' AS Typ, TempC, RhPct, Co2Ppm,
+                NULL AS MicLevel, NULL AS MicFreqHz
+            FROM KlimaMessungen
+            WHERE ($node IS NULL OR Node = $node)
+                AND ($typ IS NULL OR $typ = 'Klima')
+                AND ($seit IS NULL OR ZeitUtc >= $seit)
+            UNION ALL
+            SELECT Id, ZeitUtc, Node, 'Mikrofon' AS Typ, NULL AS TempC, NULL AS RhPct, NULL AS Co2Ppm,
+                MicLevel, MicFreqHz
+            FROM MikrofonMessungen
+            WHERE ($node IS NULL OR Node = $node)
+                AND ($typ IS NULL OR $typ = 'Mikrofon')
+                AND ($seit IS NULL OR ZeitUtc >= $seit)
+            ORDER BY ZeitUtc DESC, Id DESC
+            LIMIT $anzahl;
+            """;
+        command.Parameters.AddWithValue("$node", (object?)node ?? DBNull.Value);
+        command.Parameters.AddWithValue("$typ", (object?)typ ?? DBNull.Value);
+        command.Parameters.AddWithValue("$seit", (object?)seitUtc?.UtcDateTime.ToString("O") ?? DBNull.Value);
+        command.Parameters.AddWithValue("$anzahl", anzahl);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            ergebnis.Add(new TabellarischeMessung(
+                reader.GetInt64(0),
+                DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetDouble(4),
+                reader.IsDBNull(5) ? null : reader.GetDouble(5),
+                reader.IsDBNull(6) ? null : reader.GetInt32(6),
+                reader.IsDBNull(7) ? null : reader.GetInt32(7),
+                reader.IsDBNull(8) ? null : reader.GetDouble(8)));
+        }
+
+        return ergebnis;
+    }
+
     public List<DiagrammPunkt> DiagrammDaten(string node, DateTimeOffset von, DateTimeOffset bis)
     {
         var ergebnis = new List<DiagrammPunkt>();
@@ -183,8 +251,33 @@ public class MesswertRepository
 
         while (reader.Read())
         {
-            ergebnis.Add(new DiagrammPunkt(DateTimeOffset.Parse(reader.GetString(0)),reader.GetDouble(1), reader.GetDouble(2), reader.GetDouble(3)));
+            ergebnis.Add(new DiagrammPunkt(DateTimeOffset.Parse(reader.GetString(0)), reader.GetDouble(1), reader.GetDouble(2), reader.GetDouble(3)));
         }
-        return ergebnis;
+
+        var mitLuecken = new List<DiagrammPunkt>();
+
+        for (var i = 0; i < ergebnis.Count; i++)
+        {
+            if (i > 0)
+            {
+                var vorherigerZeitpunkt = ergebnis[i - 1].ZeitUtc;
+                var zeitpunkt = ergebnis[i].ZeitUtc;
+
+                if (zeitpunkt - vorherigerZeitpunkt > TimeSpan.FromMinutes(10))
+                {
+                    var lueckenZeitpunkt = vorherigerZeitpunkt.AddMinutes(5);
+
+                    while (lueckenZeitpunkt < zeitpunkt)
+                    {
+                        mitLuecken.Add(new DiagrammPunkt(lueckenZeitpunkt, null, null, null));
+                        lueckenZeitpunkt = lueckenZeitpunkt.AddMinutes(5);
+                    }
+                }
+            }
+
+            mitLuecken.Add(ergebnis[i]);
+        }
+
+        return mitLuecken;
     }
 }
