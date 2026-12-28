@@ -79,8 +79,11 @@
                                    @onkeydown="args => RaumTastatur(args, raum.Id)">
                                     <rect class="room-shape"
                                           x="@raum.X" y="@raum.Y"
-                                          width="@raum.Breite" height="@raum.Hoehe"
-                                          rx="3" />
+                                          width="@raum.Breite" height="@raum.Hoehe" />
+                                    <rect class="room-wall-inner"
+                                          x="@(raum.X + 4)" y="@(raum.Y + 4)"
+                                          width="@(raum.Breite - 8)" height="@(raum.Hoehe - 8)"
+                                          aria-hidden="true" />
                                     <foreignObject x="@(raum.X + 12)"
                                                    y="@(raum.Y + 10)"
                                                    width="@(raum.Breite - 24)"

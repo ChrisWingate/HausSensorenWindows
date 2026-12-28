@@ -140,13 +140,15 @@
 
 .plan-canvas {
     overflow: auto;
-    border: 1px solid #e8ede8;
-    border-radius: 0.75rem;
-    background-color: var(--canvas);
+    border: 1px solid #d5d1c5;
+    border-radius: 0.45rem;
+    background-color: #f3f0e7;
     background-image:
-        linear-gradient(rgb(220 228 219 / 32%) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(220 228 219 / 32%) 1px, transparent 1px);
-    background-size: 24px 24px;
+        linear-gradient(rgb(118 128 117 / 9%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(118 128 117 / 9%) 1px, transparent 1px),
+        linear-gradient(rgb(118 128 117 / 4%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(118 128 117 / 4%) 1px, transparent 1px);
+    background-size: 24px 24px, 24px 24px, 6px 6px, 6px 6px;
 }
 
 .plan-canvas svg {
@@ -154,7 +156,7 @@
     width: 100%;
     min-width: 580px;
     height: auto;
-    padding: 0.6rem;
+    padding: 0.9rem;
 }
 
 .plan-room {
@@ -163,42 +165,61 @@
 }
 
 .room-shape {
-    fill: #fff;
-    stroke: #b7c4ba;
-    stroke-width: 2;
+    fill: #fbfaf6;
+    stroke: #333a35;
+    stroke-width: 4;
+    stroke-linejoin: miter;
     vector-effect: non-scaling-stroke;
     transition: fill 120ms ease, stroke 120ms ease;
 }
 
+.room-wall-inner {
+    fill: none;
+    stroke: #c9c4b8;
+    stroke-width: 0.8;
+    pointer-events: none;
+    vector-effect: non-scaling-stroke;
+}
+
 .plan-room:hover .room-shape,
 .plan-room:focus .room-shape {
-    fill: #f1f8f3;
-    stroke: #72a58c;
+    fill: #f1f3eb;
+    stroke: #637c69;
 }
 
 .plan-room.selected .room-shape {
-    fill: #edf6ef;
-    stroke: var(--accent);
-    stroke-width: 3;
+    fill: #e9eee4;
+    stroke: #355b4e;
+    stroke-width: 4.5;
+}
+
+.plan-room.selected .room-wall-inner {
+    stroke: #9baa98;
 }
 
 .room-content {
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 0.35rem;
     height: 100%;
     overflow: hidden;
     padding: 0.15rem;
     color: var(--ink);
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    text-align: center;
 }
 
 .room-name {
     overflow: hidden;
-    color: var(--ink);
-    font-size: 0.9rem;
+    color: #303833;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 0.84rem;
     font-weight: 700;
+    letter-spacing: 0.08em;
     text-overflow: ellipsis;
+    text-transform: uppercase;
     white-space: nowrap;
 }
 
@@ -218,6 +239,7 @@
     color: #3c594c;
     font-size: 0.72rem;
     font-weight: 600;
+    text-align: center;
 }
 
 .room-no-data {

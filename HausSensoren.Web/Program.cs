@@ -5,7 +5,9 @@ using ApexCharts;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSingleton(new MesswertRepository(DatenbankSpeicherort.Ermitteln()));
+var repository = new MesswertRepository(DatenbankSpeicherort.Ermitteln());
+repository.Initialisieren();
+builder.Services.AddSingleton(repository);
 builder.Services.Configure<HausplanKonfiguration>(builder.Configuration.GetSection("Hausplan"));
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();

@@ -1,98 +1,157 @@
 ﻿@page "/"
+@using System.Globalization
 @using HausSensoren.Core
 @using HausSensoren.Storage
+@using Microsoft.Extensions.Options
 @using ApexCharts
 @implements IAsyncDisposable
 @inject MesswertRepository Repository
+@inject IOptions<HausplanKonfiguration> HausplanOptions
 
 <PageTitle>HausSensoren</PageTitle>
 
-<h1>HausSensoren</h1>
-<h3>Wohnzimmer</h3>
+<div class="dashboard-page">
+	<header class="dashboard-header">
+		<div>
+			<p class="eyebrow">HAUSÜBERSICHT</p>
+			<h1>Messwerte</h1>
+		</div>
 
-@if (_letzte is null)
-{
-	<p>Keine Messwerte vorhanden.</p>
-}
-else
-{
-	<p>
-		Letzte Messung:
-		@(_letzte.ZeitUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss"))
-	</p>
-	<p>Diagrammpunkte: @_verlauf.Count</p>
-	<div class="row g-3">
-		<div class="col-md-4">
-			<div class="card">
-				<div class="card-body">
-					<h5>Temperatur</h5>
-					<h2>@(_letzte.Messung.Temperatur.ToString("F2")) C</h2>
-				</div>
+		@if (_knoten.Count > 0)
+		{
+			<div class="dashboard-controls">
+				<label>
+					<span>Sensorknoten</span>
+					<select class="form-select" @bind="_ausgewaehlterKnoten" @bind:after="KnotenAendern">
+						@foreach (var knoten in _knoten)
+						{
+							<option value="@knoten">@Anzeigename(knoten)</option>
+						}
+					</select>
+				</label>
+				<label>
+					<span>Zeitraum</span>
+					<select class="form-select" @bind="_stunden" @bind:after="ZeitraumAendern">
+						<option value="24">24 Stunden</option>
+						<option value="168">7 Tage</option>
+						<option value="720">30 Tage</option>
+					</select>
+				</label>
 			</div>
-		</div>
-		<div class="col-md-4">
-			<div class="card">
-				<div class="card-body">
-					<h5>Luftfeuchtigkeit</h5>
-					<h2>@(_letzte.Messung.Luftfeuchtigkeit.ToString("F1")) %</h2>
-				</div>
-			</div>
-		</div>
-		<div class="col-md-4">
-			<div class="card">
-				<div class="card-body">
-					<h5>CO2</h5>
-					<h2>@(_letzte.Messung.Co2?.ToString() ?? "Nicht verfügbar") ppm</h2>
-				</div>
-			</div>
-		</div>
-	</div>
-	<div class="mb-3">
-		<label class="form-label">Zeitraum</label>
-		<select class="form-select w-auto" @bind="_stunden" @bind:after="ZeitraumAendern">
-			<option value="24">24 Stunden</option>
-			<option value="168">7 Tage</option>
-			<option value="720">30 Tage</option>
-		</select>
-	</div>
-	<h3 class="mt-4">Temperaturverlauf</h3>
+		}
+	</header>
 
-	@if (_verlauf.Count > 0)
+	@if (_knoten.Count == 0)
 	{
-		<div style="max-width: 900px;">
-			<ApexChart TItem="DiagrammPunkt" Title="Temperatur der letzen 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_temperaturChart" Options="_temperaturOptionen">
-				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur" SeriesType="SeriesType.Line"
-					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Temperatur.HasValue ? Math.Round((decimal)p.Temperatur.Value, 3) : (decimal?)null" />
-			</ApexChart>
-		</div>
+		<section class="empty-card">
+			<h2>Keine Messwerte vorhanden</h2>
+			<p>Sobald ein Sensorknoten Klimadaten meldet, erscheint er hier automatisch.</p>
+		</section>
+	}
+	else if (_letzte is null)
+	{
+		<section class="empty-card">
+			<h2>Keine Klimadaten für @Anzeigename(_ausgewaehlterKnoten)</h2>
+			<p>Für diesen Knoten sind noch keine Messwerte gespeichert.</p>
+		</section>
 	}
 	else
 	{
-		<p>Keine Messwerte im gewählten Zeitraum.</p>
-	}
-
-	<h3 class="mt-4">CO2-Verlauf</h3>
-
-	@if (_verlauf.Count > 0)
-	{
-		<div style="max-width: 900px;">
-			<ApexChart TItem="DiagrammPunkt" Title="CO2 der letzten 24h" XAxisType="XAxisType.Datetime" Height="300" @ref="_co2Chart" Options="_co2Optionen">
-				<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Co2 ppm" SeriesType="SeriesType.Line"
-					XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Co2.HasValue ? Math.Round((decimal)p.Co2.Value, 0) : (decimal?)null" />
-			</ApexChart>
+		<div class="summary-row">
+			<article class="summary-card temperature">
+				<div class="summary-icon" aria-hidden="true">°</div>
+				<div><span>Temperatur</span><strong>@_letzte.Messung.Temperatur.ToString("F1", CultureInfo.CurrentCulture)<small>°C</small></strong></div>
+			</article>
+			<article class="summary-card humidity">
+				<div class="summary-icon" aria-hidden="true">%</div>
+				<div><span>Luftfeuchtigkeit</span><strong>@_letzte.Messung.Luftfeuchtigkeit.ToString("F1", CultureInfo.CurrentCulture)<small>%</small></strong></div>
+			</article>
+			<article class="summary-card co2">
+				<div class="summary-icon" aria-hidden="true">CO₂</div>
+				<div><span>CO₂</span><strong>@(_letzte.Messung.Co2?.ToString(CultureInfo.CurrentCulture) ?? "—")<small>@(_letzte.Messung.Co2.HasValue ? "ppm" : "")</small></strong></div>
+			</article>
+			<article class="summary-card status">
+				<div class="summary-icon status-icon" aria-hidden="true"></div>
+				<div><span>Letzte Messung</span><strong class="status-time">@_letzte.ZeitUtc.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)</strong><small>@_letzte.ZeitUtc.ToLocalTime().ToString("dd.MM.yyyy", CultureInfo.CurrentCulture)</small></div>
+			</article>
 		</div>
+
+		<section class="chart-card">
+			<header class="chart-header">
+				<div><p class="chart-kicker">VERLAUF</p><h2>@Anzeigename(_ausgewaehlterKnoten)</h2></div>
+				<span class="refresh-status"><span class="status-dot" aria-hidden="true"></span>Aktualisiert @_letzteAktualisierung.ToLocalTime().ToString("HH:mm:ss", CultureInfo.CurrentCulture)</span>
+			</header>
+
+			<div class="metric-tabs" role="tablist" aria-label="Messwert auswählen">
+				<button type="button" role="tab" aria-selected="@(_messwertAuswahl == "temperatur")" class="@(_messwertAuswahl == "temperatur" ? "active" : "")" @onclick='() => MesswertAendern("temperatur")'>Temperatur</button>
+				<button type="button" role="tab" aria-selected="@(_messwertAuswahl == "luftfeuchtigkeit")" class="@(_messwertAuswahl == "luftfeuchtigkeit" ? "active" : "")" @onclick='() => MesswertAendern("luftfeuchtigkeit")'>Luftfeuchtigkeit</button>
+				@if (_verlauf.Any(p => p.Co2.HasValue) || _letzte.Messung.Co2.HasValue)
+				{
+					<button type="button" role="tab" aria-selected="@(_messwertAuswahl == "co2")" class="@(_messwertAuswahl == "co2" ? "active" : "")" @onclick='() => MesswertAendern("co2")'>CO₂</button>
+				}
+			</div>
+
+			@if (_verlauf.Count > 0)
+			{
+				<div class="chart-area" @key="_messwertAuswahl">
+					<ApexChart TItem="DiagrammPunkt" Title="@DiagrammTitel" XAxisType="XAxisType.Datetime" Height="340" @ref="_chart" Options="_diagrammOptionen">
+						@if (_messwertAuswahl == "temperatur")
+						{
+							<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Temperatur (°C)" SeriesType="SeriesType.Line"
+								XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Temperatur.HasValue ? Math.Round((decimal)p.Temperatur.Value, 2) : (decimal?)null" />
+						}
+						else if (_messwertAuswahl == "luftfeuchtigkeit")
+						{
+							<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="Luftfeuchtigkeit (%)" SeriesType="SeriesType.Line"
+								XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Luftfeuchtigkeit.HasValue ? Math.Round((decimal)p.Luftfeuchtigkeit.Value, 2) : (decimal?)null" />
+						}
+						else
+						{
+							<ApexPointSeries TItem="DiagrammPunkt" Items="_verlauf" Name="CO₂ (ppm)" SeriesType="SeriesType.Line"
+								XValue="p => p.ZeitUtc.LocalDateTime" YValue="p => p.Co2.HasValue ? Math.Round((decimal)p.Co2.Value, 0) : (decimal?)null" />
+						}
+					</ApexChart>
+				</div>
+			}
+			else
+			{
+				<p class="chart-empty">Keine Messwerte im gewählten Zeitraum.</p>
+			}
+		</section>
 	}
-}
+</div>
 
 @code {
+	private List<string> _knoten = [];
+	private string _ausgewaehlterKnoten = "";
 	private GespeicherteKnotenMessung<KlimaMessung>? _letzte;
 	private List<DiagrammPunkt> _verlauf = [];
 	private int _stunden = 24;
+	private string _messwertAuswahl = "temperatur";
+	private DateTimeOffset _letzteAktualisierung;
 	private readonly CancellationTokenSource _abbruch = new();
 	private Task? _aktualisierungsTask;
+	private ApexChart<DiagrammPunkt>? _chart;
 
-	private ApexChart<DiagrammPunkt>? _temperaturChart;
-	private ApexChart<DiagrammPunkt>? _co2Chart;
+	private string DiagrammTitel => _messwertAuswahl switch
+	{
+		"luftfeuchtigkeit" => "Luftfeuchtigkeit",
+		"co2" => "CO₂-Konzentration",
+		_ => "Temperaturverlauf"
+	};
+
+	protected override void OnInitialized()
+	{
+		_knoten = Repository.MesswertKnoten()
+			.Where(knoten => Repository.LetzteKlimaMessungen(knoten, 1).Count > 0)
+			.ToList();
+
+		if (_knoten.Count > 0)
+		{
+			_ausgewaehlterKnoten = _knoten.Contains("wohnzimmer") ? "wohnzimmer" : _knoten[0];
+			DatenLaden();
+		}
+	}
 
 	protected override Task OnAfterRenderAsync(bool firstRender)
 	{
@@ -112,17 +171,62 @@ else
 			{
 				await InvokeAsync(async () =>
 				{
-					_letzte = Repository.LetzteKlimaMessungen("wohnzimmer", 1).FirstOrDefault();
-					await ZeitraumAendern();
-
+					DatenLaden();
+					await AktualisiereChart();
 					StateHasChanged();
 				});
 			}
 		}
 		catch (OperationCanceledException)
 		{
-
 		}
+	}
+
+	private async Task KnotenAendern()
+	{
+		DatenLaden();
+		await AktualisiereChart();
+	}
+
+	private async Task ZeitraumAendern()
+	{
+		DatenLaden();
+		await AktualisiereChart();
+	}
+
+	private async Task MesswertAendern(string messwert)
+	{
+		_messwertAuswahl = messwert;
+		await AktualisiereChart();
+	}
+
+	private void DatenLaden()
+	{
+		if (string.IsNullOrEmpty(_ausgewaehlterKnoten))
+			return;
+
+		_letzte = Repository.LetzteKlimaMessungen(_ausgewaehlterKnoten, 1).FirstOrDefault();
+		var bis = DateTimeOffset.UtcNow;
+		_verlauf = Repository.DiagrammDaten(_ausgewaehlterKnoten, bis.AddHours(-_stunden), bis);
+		_letzteAktualisierung = bis;
+
+		if (_messwertAuswahl == "co2" && _letzte?.Messung.Co2 is null)
+			_messwertAuswahl = "temperatur";
+	}
+
+	private async Task AktualisiereChart()
+	{
+		if (_chart is not null)
+			await _chart.UpdateSeriesAsync(false);
+	}
+
+	private string Anzeigename(string knoten)
+	{
+		var raum = HausplanOptions.Value.Etagen
+			.SelectMany(etage => etage.Raeume)
+			.FirstOrDefault(raum => string.Equals(raum.Knoten, knoten, StringComparison.OrdinalIgnoreCase));
+
+		return raum?.Name ?? knoten;
 	}
 
 	public async ValueTask DisposeAsync()
@@ -135,46 +239,14 @@ else
 		_abbruch.Dispose();
 	}
 
-	private async Task ZeitraumAendern()
+	private readonly ApexChartOptions<DiagrammPunkt> _diagrammOptionen = new()
 	{
-		var bis = DateTimeOffset.UtcNow;
-
-		_verlauf = Repository.DiagrammDaten("wohnzimmer", bis.AddHours(-_stunden), bis);
-
-		if (_temperaturChart is not null)
-			await _temperaturChart.UpdateSeriesAsync(false);
-
-		if (_co2Chart is not null)
-			await _co2Chart.UpdateSeriesAsync(false);
-	}
-
-	protected override void OnInitialized()
-	{
-		_letzte = Repository.LetzteKlimaMessungen("wohnzimmer", 1).FirstOrDefault();
-
-		var bis = DateTimeOffset.UtcNow;
-		_verlauf = Repository.DiagrammDaten("wohnzimmer", bis.AddHours(-24), bis);
-	}
-
-	private ApexChartOptions<DiagrammPunkt> _temperaturOptionen = new()
+		Tooltip = new Tooltip
 		{
-			Tooltip = new Tooltip
+			X = new TooltipX
 			{
-				X = new TooltipX
-				{
-					Format = "dd.MM.yyyy HH:mm"
-				}
+				Format = "dd.MM.yyyy HH:mm"
 			}
-		};
-
-	private ApexChartOptions<DiagrammPunkt> _co2Optionen = new()
-		{
-			Tooltip = new Tooltip
-			{
-				X = new TooltipX
-				{
-					Format = "dd.MM.yyyy HH:mm"
-				}
-			}
-		};
+		}
+	};
 }
