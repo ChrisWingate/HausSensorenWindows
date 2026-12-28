@@ -7,5 +7,5 @@ namespace HausSensoren.Core;
 public sealed record GespeicherteKnotenMessung<TMessung>(
     long Id,
     DateTimeOffset ZeitUtc,
-    KlimaMessung Messung
+    TMessung Messung
 ) where TMessung : KnotenMessung;

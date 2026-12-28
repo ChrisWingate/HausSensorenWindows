@@ -1,19 +1,31 @@
 {
   "Polling": [
-    {
-      "Node": "zimmer01",
-      "Type": "MIC",
-      "IntervalSeconds": 2
-    },
-    {
-      "Node": "zimmer01",
-      "Type": "KLIMA",
-      "IntervalSeconds": 30
-    },
-    {
-      "Node": "zimmer02",
-      "Type": "INFO",
-      "IntervalSeconds": 60
-    }
+    { "Node": "wohnzimmer", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "wohnzimmer", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "wohnzimmer", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "schlafzimmer", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "schlafzimmer", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "schlafzimmer", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "arbeitszimmer", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "arbeitszimmer", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "arbeitszimmer", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "kinderzimmer", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "kinderzimmer", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "kinderzimmer", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "kueche", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "kueche", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "kueche", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "bad", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "bad", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "bad", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "gang", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "gang", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "gang", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "flur", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "flur", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "flur", "Type": "info", "IntervalSeconds": 60 },
+    { "Node": "naehzimmer", "Type": "climate", "IntervalSeconds": 30 },
+    { "Node": "naehzimmer", "Type": "presence", "IntervalSeconds": 2 },
+    { "Node": "naehzimmer", "Type": "info", "IntervalSeconds": 60 }
   ]
 }

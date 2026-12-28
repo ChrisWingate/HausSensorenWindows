@@ -12,9 +12,9 @@ public sealed class KlimaMessung : KnotenMessung
 
     [JsonPropertyName("rh_pct")]
     public double Luftfeuchtigkeit { get; set; } 
-    
+
     [JsonPropertyName("co2_ppm")]
-    public int Co2 { get; set; } 
+    public int? Co2 { get; set; }
 
     [JsonPropertyName("scd_temp_c")]
     public double ScdTemperatur { get; set; } 

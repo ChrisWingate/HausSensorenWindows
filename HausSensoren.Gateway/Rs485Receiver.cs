@@ -7,7 +7,9 @@ namespace HausSensoren.Gateway;
 
 public class Rs485Receiver : IDisposable
 {
-    private readonly SerialPort _port = new("COM7", 9600)
+    private readonly SerialPort _port = new(
+        Environment.GetEnvironmentVariable("HAUSSENSOREN_COM_PORT") ?? "COM7",
+        9600)
     {
         ReadTimeout = 1000,
         Encoding = Encoding.UTF8,

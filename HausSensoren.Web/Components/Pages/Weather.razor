@@ -88,6 +88,10 @@
                                         <div class="room-content">
                                             <strong class="room-name">@raum.Name</strong>
                                             <span class="room-node">@raum.Knoten</span>
+                                            @if (PraesenzFuer(raum) is { } praesenz)
+                                            {
+                                                <span class="room-node">Präsenz: @PraesenzText(praesenz)</span>
+                                            }
                                             @if (messung is null)
                                             {
                                                 <span class="room-no-data">Noch keine Messdaten</span>
@@ -134,6 +138,17 @@
                         <span>Sensorknoten</span>
                         <strong>@raumInfo.Knoten</strong>
                     </div>
+                    @if (PraesenzFuer(raumInfo) is { } aktuellePraesenz)
+                    {
+                        <p class="measurement-time">
+                            Präsenz
+                            <strong>@PraesenzText(aktuellePraesenz)</strong>
+                        </p>
+                    }
+                    else
+                    {
+                        <p class="measurement-time">Noch kein Präsenzstatus gemeldet.</p>
+                    }
                     @if (aktuelleMessung is null)
                     {
                         <div class="detail-no-data">
@@ -162,7 +177,7 @@
                                     <strong>@daten.Luftfeuchtigkeit.ToString("F1", CultureInfo.CurrentCulture)<small>%</small></strong>
                                 </div>
                             }
-                            @if (raumInfo.Co2Anzeigen && raumInfo.Co2Verfuegbar)
+                            @if (raumInfo.Co2Anzeigen && raumInfo.Co2Verfuegbar && daten.Co2.HasValue)
                             {
                                 <div class="climate-value">
                                     <span class="metric-icon co2-icon" aria-hidden="true">C</span>
@@ -193,6 +208,7 @@
 @code {
     private readonly CancellationTokenSource _abbruch = new();
     private readonly Dictionary<string, GespeicherteKnotenMessung<KlimaMessung>> _messungen = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, GespeichertePraesenzMessung> _praesenz = new(StringComparer.Ordinal);
     private HausplanKonfiguration _konfiguration = new();
     private string _etagenId = "";
     private string? _ausgewaehlteRaumId;
@@ -246,6 +262,7 @@
     private void MesswerteLaden()
     {
         _messungen.Clear();
+        _praesenz.Clear();
 
         foreach (var knoten in _konfiguration.Etagen
                      .SelectMany(etage => etage.Raeume)
@@ -256,6 +273,10 @@
             var letzteMessung = Repository.LetzteKlimaMessungen(knoten, 1).FirstOrDefault();
             if (letzteMessung is not null)
                 _messungen[knoten] = letzteMessung;
+
+            var praesenz = Repository.LetzterPraesenzStatus(knoten);
+            if (praesenz is not null)
+                _praesenz[knoten] = praesenz;
         }
 
         _letzteAktualisierung = DateTimeOffset.Now;
@@ -263,6 +284,16 @@
 
     private GespeicherteKnotenMessung<KlimaMessung>? MessungFuer(HausraumKonfiguration raum) =>
         _messungen.GetValueOrDefault(raum.Knoten);
+
+    private GespeichertePraesenzMessung? PraesenzFuer(HausraumKonfiguration raum) =>
+        _praesenz.GetValueOrDefault(raum.Knoten);
+
+    private static string PraesenzText(GespeichertePraesenzMessung messung)
+    {
+        var veraltet = DateTimeOffset.UtcNow - messung.ZeitUtc > TimeSpan.FromSeconds(15);
+        var zustand = messung.Anwesend ? "Anwesend" : "Abwesend";
+        return veraltet ? $"Keine aktuelle Meldung (zuletzt {zustand.ToLowerInvariant()})" : zustand;
+    }
 
     private static List<string> AngezeigteWerte(
         HausraumKonfiguration raum,
@@ -277,7 +308,7 @@
             werte.Add($"T  {daten.Temperatur.ToString("F1", CultureInfo.CurrentCulture)} °C");
         if (raum.LuftfeuchtigkeitAnzeigen)
             werte.Add($"LF  {daten.Luftfeuchtigkeit.ToString("F1", CultureInfo.CurrentCulture)} %");
-        if (raum.Co2Anzeigen && raum.Co2Verfuegbar)
+        if (raum.Co2Anzeigen && raum.Co2Verfuegbar && daten.Co2.HasValue)
             werte.Add($"CO₂  {daten.Co2} ppm");
         return werte;
     }

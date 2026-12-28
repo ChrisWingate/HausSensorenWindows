@@ -8,7 +8,7 @@
 <PageTitle>HausSensoren</PageTitle>
 
 <h1>HausSensoren</h1>
-<h3>Zimmer01</h3>
+<h3>Wohnzimmer</h3>
 
 @if (_letzte is null)
 {
@@ -42,7 +42,7 @@ else
 			<div class="card">
 				<div class="card-body">
 					<h5>CO2</h5>
-					<h2>@_letzte.Messung.Co2 ppm</h2>
+					<h2>@(_letzte.Messung.Co2?.ToString() ?? "Nicht verfügbar") ppm</h2>
 				</div>
 			</div>
 		</div>
@@ -112,7 +112,7 @@ else
 			{
 				await InvokeAsync(async () =>
 				{
-					_letzte = Repository.LetzteKlimaMessungen("zimmer01", 1).FirstOrDefault();
+					_letzte = Repository.LetzteKlimaMessungen("wohnzimmer", 1).FirstOrDefault();
 					await ZeitraumAendern();
 
 					StateHasChanged();
@@ -139,7 +139,7 @@ else
 	{
 		var bis = DateTimeOffset.UtcNow;
 
-		_verlauf = Repository.DiagrammDaten("zimmer01", bis.AddHours(-_stunden), bis);
+		_verlauf = Repository.DiagrammDaten("wohnzimmer", bis.AddHours(-_stunden), bis);
 
 		if (_temperaturChart is not null)
 			await _temperaturChart.UpdateSeriesAsync(false);
@@ -150,10 +150,10 @@ else
 
 	protected override void OnInitialized()
 	{
-		_letzte = Repository.LetzteKlimaMessungen("zimmer01", 1).FirstOrDefault();
+		_letzte = Repository.LetzteKlimaMessungen("wohnzimmer", 1).FirstOrDefault();
 
 		var bis = DateTimeOffset.UtcNow;
-		_verlauf = Repository.DiagrammDaten("zimmer01", bis.AddHours(-24), bis);
+		_verlauf = Repository.DiagrammDaten("wohnzimmer", bis.AddHours(-24), bis);
 	}
 
 	private ApexChartOptions<DiagrammPunkt> _temperaturOptionen = new()

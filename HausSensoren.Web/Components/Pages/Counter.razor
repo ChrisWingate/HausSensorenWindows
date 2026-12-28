@@ -22,6 +22,7 @@
         <select id="typFilter" class="form-select" @bind="_ausgewaehlterTyp" @bind:after="Laden">
             <option value="">Alle Typen</option>
             <option value="Klima">Klima</option>
+            <option value="Präsenz">Präsenz</option>
             <option value="Mikrofon">Mikrofon</option>
         </select>
     </div>
@@ -56,6 +57,7 @@ else
                     <th scope="col">CO₂ (ppm)</th>
                     <th scope="col">Mikrofonpegel</th>
                     <th scope="col">Mikrofonfrequenz (Hz)</th>
+                    <th scope="col">Präsenz</th>
                 </tr>
             </thead>
             <tbody>
@@ -70,6 +72,7 @@ else
                         <td>@(messwert.Co2?.ToString() ?? "–")</td>
                         <td>@(messwert.MikrofonPegel?.ToString() ?? "–")</td>
                         <td>@(messwert.MikrofonFrequenz?.ToString("F1") ?? "–")</td>
+                        <td>@(messwert.Anwesend is { } anwesend ? (anwesend ? "Anwesend" : "Abwesend") : "–")</td>
                     </tr>
                 }
             </tbody>

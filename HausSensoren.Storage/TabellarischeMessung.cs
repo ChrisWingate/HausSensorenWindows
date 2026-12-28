@@ -9,5 +9,6 @@ public sealed record TabellarischeMessung(
     double? Luftfeuchtigkeit,
     int? Co2,
     int? MikrofonPegel,
-    double? MikrofonFrequenz
+    double? MikrofonFrequenz,
+    bool? Anwesend
 );
