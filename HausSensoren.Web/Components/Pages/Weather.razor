@@ -1,63 +1,325 @@
-﻿@page "/weather"
+@page "/weather"
+@page "/grundriss"
+@using System.Globalization
+@using HausSensoren.Core
+@using HausSensoren.Storage
+@using Microsoft.Extensions.Options
+@implements IAsyncDisposable
+@inject MesswertRepository Repository
+@inject IOptions<HausplanKonfiguration> HausplanOptions
 
-<PageTitle>Weather</PageTitle>
+<PageTitle>Hausgrundriss</PageTitle>
 
-<h1>Weather</h1>
+<div class="floorplan-page">
+    <header class="floorplan-header">
+        <div>
+            <p class="eyebrow">HAUSSENSOREN</p>
+            <h1>Hausgrundriss</h1>
+            <p class="floorplan-intro">Klimawerte nach Raum und Sensorknoten</p>
+        </div>
+        @if (AktuelleEtage is { } etage)
+        {
+            <label class="floor-picker">
+                <span>Etage</span>
+                <select class="form-select" @bind="_etagenId" @bind:after="EtageAendern">
+                    @foreach (var eintrag in _konfiguration.Etagen)
+                    {
+                        <option value="@eintrag.Id">@eintrag.Name</option>
+                    }
+                </select>
+            </label>
+        }
+    </header>
 
-<p>This component demonstrates showing data.</p>
+    @if (AktuelleEtage is { } aktuelleEtage)
+    {
+        <div class="floorplan-toolbar">
+            <span class="floorplan-floor-name">@aktuelleEtage.Name</span>
+            <span class="refresh-status">
+                @if (_letzteAktualisierung is { } aktualisiert)
+                {
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>Aktualisiert @aktualisiert.ToLocalTime().ToString("HH:mm:ss")</span>
+                }
+                else
+                {
+                    <span>Warte auf Messwerte</span>
+                }
+            </span>
+        </div>
 
-@if (forecasts == null)
-{
-    <p><em>Loading...</em></p>
-}
-else
-{
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Date</th>
-                <th aria-label="Temperature in Celsius">Temp. (C)</th>
-                <th aria-label="Temperature in Fahrenheit">Temp. (F)</th>
-                <th>Summary</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var forecast in forecasts)
+        <div class="floorplan-layout">
+            <section class="plan-card" aria-label="Grundriss der Etage">
+                <div class="plan-card-heading">
+                    <div>
+                        <h2>Räume</h2>
+                        <p>Raum auswählen, um Messwerte und Sensorstatus zu sehen</p>
+                    </div>
+                    <span class="live-label"><span class="status-dot"></span> Live</span>
+                </div>
+
+                @if (aktuelleEtage.Raeume.Count > 0 && aktuelleEtage.Breite > 0 && aktuelleEtage.Hoehe > 0)
+                {
+                    <div class="plan-canvas">
+                        <svg viewBox="0 0 @aktuelleEtage.Breite @aktuelleEtage.Hoehe"
+                             role="group"
+                             aria-label="@($"Räume auf der Etage {aktuelleEtage.Name}")">
+                            @foreach (var raum in aktuelleEtage.Raeume)
+                            {
+                                var messung = MessungFuer(raum);
+                                var ausgewaehlt = raum.Id == _ausgewaehlteRaumId;
+                                var werte = AngezeigteWerte(raum, messung);
+
+                                <g class="plan-room @(ausgewaehlt ? "selected" : "")"
+                                   role="button"
+                                   tabindex="0"
+                                   aria-pressed="@ausgewaehlt.ToString().ToLowerInvariant()"
+                                   aria-label="@RaumAriaLabel(raum, messung)"
+                                   @onclick="() => RaumAuswaehlen(raum.Id)"
+                                   @onkeydown="args => RaumTastatur(args, raum.Id)">
+                                    <rect class="room-shape"
+                                          x="@raum.X" y="@raum.Y"
+                                          width="@raum.Breite" height="@raum.Hoehe"
+                                          rx="3" />
+                                    <foreignObject x="@(raum.X + 12)"
+                                                   y="@(raum.Y + 10)"
+                                                   width="@(raum.Breite - 24)"
+                                                   height="@(raum.Hoehe - 20)">
+                                        <div class="room-content">
+                                            <strong class="room-name">@raum.Name</strong>
+                                            <span class="room-node">@raum.Knoten</span>
+                                            @if (messung is null)
+                                            {
+                                                <span class="room-no-data">Noch keine Messdaten</span>
+                                            }
+                                            else if (werte.Count == 0)
+                                            {
+                                                <span class="room-no-data">Keine Werte ausgewählt</span>
+                                            }
+                                            else
+                                            {
+                                                <div class="room-values">
+                                                    @foreach (var wert in werte)
+                                                    {
+                                                        <span>@wert</span>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    </foreignObject>
+                                </g>
+                            }
+                        </svg>
+                    </div>
+                    <p class="plan-footnote">Schematische Raumdarstellung, nicht maßstabsgetreu.</p>
+                }
+                else
+                {
+                    <p class="empty-state">Für diese Etage sind noch keine Räume konfiguriert.</p>
+                }
+            </section>
+
+            @if (AusgewaehlterRaum is { } raumInfo)
             {
-                <tr>
-                    <td>@forecast.Date.ToShortDateString()</td>
-                    <td>@forecast.TemperatureC</td>
-                    <td>@forecast.TemperatureF</td>
-                    <td>@forecast.Summary</td>
-                </tr>
+                var aktuelleMessung = MessungFuer(raumInfo);
+                <aside class="detail-card" aria-live="polite">
+                    <div class="detail-heading">
+                        <div>
+                            <p class="eyebrow">AUSGEWÄHLTER RAUM</p>
+                            <h2>@raumInfo.Name</h2>
+                        </div>
+                        <span class="room-icon" aria-hidden="true">⌂</span>
+                    </div>
+                    <div class="node-label">
+                        <span>Sensorknoten</span>
+                        <strong>@raumInfo.Knoten</strong>
+                    </div>
+                    @if (aktuelleMessung is null)
+                    {
+                        <div class="detail-no-data">
+                            <span class="no-data-icon" aria-hidden="true">—</span>
+                            <strong>Noch keine Messdaten</strong>
+                            <span>Für diesen Knoten wurde bisher kein Klimawert gespeichert.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        var daten = aktuelleMessung.Messung;
+                        <div class="climate-values">
+                            @if (raumInfo.TemperaturAnzeigen)
+                            {
+                                <div class="climate-value">
+                                    <span class="metric-icon temperature-icon" aria-hidden="true">°</span>
+                                    <span class="metric-label">Temperatur</span>
+                                    <strong>@daten.Temperatur.ToString("F1", CultureInfo.CurrentCulture)<small>°C</small></strong>
+                                </div>
+                            }
+                            @if (raumInfo.LuftfeuchtigkeitAnzeigen)
+                            {
+                                <div class="climate-value">
+                                    <span class="metric-icon humidity-icon" aria-hidden="true">%</span>
+                                    <span class="metric-label">Luftfeuchtigkeit</span>
+                                    <strong>@daten.Luftfeuchtigkeit.ToString("F1", CultureInfo.CurrentCulture)<small>%</small></strong>
+                                </div>
+                            }
+                            @if (raumInfo.Co2Anzeigen && raumInfo.Co2Verfuegbar)
+                            {
+                                <div class="climate-value">
+                                    <span class="metric-icon co2-icon" aria-hidden="true">C</span>
+                                    <span class="metric-label">CO₂</span>
+                                    <strong>@daten.Co2<small>ppm</small></strong>
+                                </div>
+                            }
+                            @if (AnzahlAngezeigterWerte(raumInfo) == 0)
+                            {
+                                <p class="empty-state">Für diesen Raum sind keine Klimawerte zur Anzeige ausgewählt.</p>
+                            }
+                        </div>
+                        <p class="measurement-time">
+                            Letzte Messung
+                            <strong>@aktuelleMessung.ZeitUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm:ss")</strong>
+                        </p>
+                    }
+                </aside>
             }
-        </tbody>
-    </table>
-}
+        </div>
+    }
+    else
+    {
+        <p class="empty-state">In der Konfiguration sind keine Etagen hinterlegt.</p>
+    }
+</div>
 
 @code {
-    private WeatherForecast[]? forecasts;
+    private readonly CancellationTokenSource _abbruch = new();
+    private readonly Dictionary<string, GespeicherteKnotenMessung<KlimaMessung>> _messungen = new(StringComparer.Ordinal);
+    private HausplanKonfiguration _konfiguration = new();
+    private string _etagenId = "";
+    private string? _ausgewaehlteRaumId;
+    private DateTimeOffset? _letzteAktualisierung;
+    private Task? _aktualisierungsTask;
 
-    protected override async Task OnInitializedAsync()
+    private HausetageKonfiguration? AktuelleEtage =>
+        _konfiguration.Etagen.FirstOrDefault(etage => etage.Id == _etagenId)
+        ?? _konfiguration.Etagen.FirstOrDefault();
+
+    private HausraumKonfiguration? AusgewaehlterRaum =>
+        AktuelleEtage?.Raeume.FirstOrDefault(raum => raum.Id == _ausgewaehlteRaumId)
+        ?? AktuelleEtage?.Raeume.FirstOrDefault();
+
+    protected override void OnInitialized()
     {
-        // Simulate asynchronous loading to demonstrate a loading indicator
-        await Task.Delay(500);
-
-        var startDate = DateOnly.FromDateTime(DateTime.Now);
-        var summaries = new[] { "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching" };
-        forecasts = Enumerable.Range(1, 5).Select(index => new WeatherForecast
-        {
-            Date = startDate.AddDays(index),
-            TemperatureC = Random.Shared.Next(-20, 55),
-            Summary = summaries[Random.Shared.Next(summaries.Length)]
-        }).ToArray();
+        _konfiguration = HausplanOptions.Value;
+        _etagenId = _konfiguration.Etagen.FirstOrDefault()?.Id ?? "";
+        _ausgewaehlteRaumId = _konfiguration.Etagen.FirstOrDefault()?.Raeume.FirstOrDefault()?.Id;
+        MesswerteLaden();
     }
 
-    private class WeatherForecast
+    protected override Task OnAfterRenderAsync(bool firstRender)
     {
-        public DateOnly Date { get; set; }
-        public int TemperatureC { get; set; }
-        public string? Summary { get; set; }
-        public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
+        if (firstRender)
+            _aktualisierungsTask = AutomatischAktualisieren();
+
+        return Task.CompletedTask;
+    }
+
+    private async Task AutomatischAktualisieren()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_abbruch.Token))
+            {
+                await InvokeAsync(() =>
+                {
+                    MesswerteLaden();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) when (_abbruch.IsCancellationRequested)
+        {
+        }
+    }
+
+    private void MesswerteLaden()
+    {
+        _messungen.Clear();
+
+        foreach (var knoten in _konfiguration.Etagen
+                     .SelectMany(etage => etage.Raeume)
+                     .Select(raum => raum.Knoten)
+                     .Where(knoten => !string.IsNullOrWhiteSpace(knoten))
+                     .Distinct(StringComparer.Ordinal))
+        {
+            var letzteMessung = Repository.LetzteKlimaMessungen(knoten, 1).FirstOrDefault();
+            if (letzteMessung is not null)
+                _messungen[knoten] = letzteMessung;
+        }
+
+        _letzteAktualisierung = DateTimeOffset.Now;
+    }
+
+    private GespeicherteKnotenMessung<KlimaMessung>? MessungFuer(HausraumKonfiguration raum) =>
+        _messungen.GetValueOrDefault(raum.Knoten);
+
+    private static List<string> AngezeigteWerte(
+        HausraumKonfiguration raum,
+        GespeicherteKnotenMessung<KlimaMessung>? messung)
+    {
+        if (messung is null)
+            return [];
+
+        var daten = messung.Messung;
+        var werte = new List<string>();
+        if (raum.TemperaturAnzeigen)
+            werte.Add($"T  {daten.Temperatur.ToString("F1", CultureInfo.CurrentCulture)} °C");
+        if (raum.LuftfeuchtigkeitAnzeigen)
+            werte.Add($"LF  {daten.Luftfeuchtigkeit.ToString("F1", CultureInfo.CurrentCulture)} %");
+        if (raum.Co2Anzeigen && raum.Co2Verfuegbar)
+            werte.Add($"CO₂  {daten.Co2} ppm");
+        return werte;
+    }
+
+    private static int AnzahlAngezeigterWerte(HausraumKonfiguration raum) =>
+        (raum.TemperaturAnzeigen ? 1 : 0)
+        + (raum.LuftfeuchtigkeitAnzeigen ? 1 : 0)
+        + (raum.Co2Anzeigen && raum.Co2Verfuegbar ? 1 : 0);
+
+    private string RaumAriaLabel(
+        HausraumKonfiguration raum,
+        GespeicherteKnotenMessung<KlimaMessung>? messung)
+    {
+        var werte = AngezeigteWerte(raum, messung);
+        return werte.Count > 0
+            ? $"{raum.Name}, {string.Join(", ", werte)}"
+            : $"{raum.Name}, noch keine Messdaten";
+    }
+
+    private void EtageAendern()
+    {
+        _ausgewaehlteRaumId = AktuelleEtage?.Raeume.FirstOrDefault()?.Id;
+    }
+
+    private void RaumAuswaehlen(string raumId)
+    {
+        _ausgewaehlteRaumId = raumId;
+    }
+
+    private void RaumTastatur(KeyboardEventArgs args, string raumId)
+    {
+        if (args.Key is "Enter" or " ")
+            RaumAuswaehlen(raumId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _abbruch.CancelAsync();
+
+        if (_aktualisierungsTask is not null)
+            await _aktualisierungsTask;
+
+        _abbruch.Dispose();
     }
 }

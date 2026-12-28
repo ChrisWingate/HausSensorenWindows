@@ -1,0 +1,400 @@
+.floorplan-page {
+    --ink: #22312f;
+    --muted: #74817b;
+    --line: #e4e9e4;
+    --accent: #2f7867;
+    --canvas: #f5f7f4;
+    color: var(--ink);
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+.floorplan-header,
+.floorplan-toolbar,
+.plan-card-heading,
+.detail-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+.floorplan-header {
+    margin-bottom: 1.4rem;
+}
+
+.floorplan-header h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+}
+
+.eyebrow {
+    margin: 0 0 0.35rem;
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+}
+
+.floorplan-intro {
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+}
+
+.floor-picker {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 190px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 650;
+}
+
+.floor-picker .form-select {
+    min-width: 190px;
+    border-color: var(--line);
+    border-radius: 0.65rem;
+    color: var(--ink);
+}
+
+.floorplan-toolbar {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.floorplan-floor-name {
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.refresh-status,
+.live-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #49a77e;
+    box-shadow: 0 0 0 3px #e2f2e9;
+}
+
+.floorplan-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(260px, 0.75fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.plan-card,
+.detail-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 8px 26px rgb(34 49 47 / 4%);
+}
+
+.plan-card {
+    padding: 1.1rem;
+}
+
+.plan-card-heading {
+    margin-bottom: 1rem;
+}
+
+.plan-card-heading h2,
+.detail-heading h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.plan-card-heading p {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.live-label {
+    flex-shrink: 0;
+    border-radius: 99px;
+    background: #eef7f1;
+    padding: 0.36rem 0.65rem;
+    color: #387857;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.live-label .status-dot {
+    width: 0.42rem;
+    height: 0.42rem;
+    box-shadow: none;
+}
+
+.plan-canvas {
+    overflow: auto;
+    border: 1px solid #e8ede8;
+    border-radius: 0.75rem;
+    background-color: var(--canvas);
+    background-image:
+        linear-gradient(rgb(220 228 219 / 32%) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(220 228 219 / 32%) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.plan-canvas svg {
+    display: block;
+    width: 100%;
+    min-width: 580px;
+    height: auto;
+    padding: 0.6rem;
+}
+
+.plan-room {
+    cursor: pointer;
+    outline: none;
+}
+
+.room-shape {
+    fill: #fff;
+    stroke: #b7c4ba;
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    transition: fill 120ms ease, stroke 120ms ease;
+}
+
+.plan-room:hover .room-shape,
+.plan-room:focus .room-shape {
+    fill: #f1f8f3;
+    stroke: #72a58c;
+}
+
+.plan-room.selected .room-shape {
+    fill: #edf6ef;
+    stroke: var(--accent);
+    stroke-width: 3;
+}
+
+.room-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    overflow: hidden;
+    padding: 0.15rem;
+    color: var(--ink);
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+.room-name {
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.room-node {
+    overflow: hidden;
+    color: #84918a;
+    font-family: Consolas, monospace;
+    font-size: 0.62rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.room-values {
+    display: grid;
+    gap: 0.26rem;
+    margin-top: 0.2rem;
+    color: #3c594c;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.room-no-data {
+    margin-top: 0.25rem;
+    color: #87918b;
+    font-size: 0.68rem;
+    font-style: italic;
+}
+
+.plan-footnote {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+.detail-card {
+    padding: 1.2rem;
+}
+
+.detail-heading {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.detail-heading .eyebrow {
+    font-size: 0.62rem;
+}
+
+.room-icon {
+    display: grid;
+    width: 2.4rem;
+    height: 2.4rem;
+    place-items: center;
+    border-radius: 0.75rem;
+    background: #eef5f0;
+    color: var(--accent);
+    font-size: 1.2rem;
+}
+
+.node-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.node-label strong {
+    color: var(--ink);
+    font-family: Consolas, monospace;
+    font-size: 0.76rem;
+}
+
+.climate-values {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.climate-value {
+    display: grid;
+    grid-template-columns: 2.2rem 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 3.8rem;
+    border: 1px solid #edf0ed;
+    border-radius: 0.75rem;
+    padding: 0.6rem;
+}
+
+.metric-icon {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: 0.6rem;
+    font-size: 0.83rem;
+    font-weight: 750;
+}
+
+.temperature-icon {
+    background: #fff0e8;
+    color: #bd6b40;
+}
+
+.humidity-icon {
+    background: #e9f4fb;
+    color: #4388ae;
+}
+
+.co2-icon {
+    background: #f0edfb;
+    color: #7763ac;
+}
+
+.metric-label {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.climate-value strong {
+    white-space: nowrap;
+    color: var(--ink);
+    font-size: 1.05rem;
+}
+
+.climate-value small {
+    margin-left: 0.2rem;
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+}
+
+.measurement-time {
+    display: grid;
+    gap: 0.2rem;
+    margin: 1rem 0 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+.measurement-time strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.detail-no-data {
+    display: grid;
+    justify-items: center;
+    gap: 0.55rem;
+    padding: 2rem 1rem 1.4rem;
+    text-align: center;
+}
+
+.no-data-icon {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #f2f4f2;
+    color: #7d8981;
+    font-size: 1.4rem;
+}
+
+.detail-no-data strong {
+    font-size: 0.88rem;
+}
+
+.detail-no-data span:last-child,
+.empty-state {
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.empty-state {
+    margin: 1rem 0;
+}
+
+@media (max-width: 900px) {
+    .floorplan-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .floorplan-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .floor-picker,
+    .floor-picker .form-select {
+        width: 100%;
+    }
+
+    .plan-card {
+        padding: 0.75rem;
+    }
+}

@@ -1,10 +1,12 @@
 using HausSensoren.Web.Components;
+using HausSensoren.Web;
 using HausSensoren.Storage;
 using ApexCharts;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton(new MesswertRepository(DatenbankSpeicherort.Ermitteln()));
+builder.Services.Configure<HausplanKonfiguration>(builder.Configuration.GetSection("Hausplan"));
 // Add services to the container.
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddApexCharts();
